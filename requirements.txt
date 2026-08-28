@@ -1,2 +1,2 @@
-kurigram
-python-dotenv
+kurigram==2.2.25
+python-dotenv==1.0.1
