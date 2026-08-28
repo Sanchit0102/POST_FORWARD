@@ -30,7 +30,23 @@ A small Kurigram user-session script that copies new videos and documents from o
 
 ## Deploy on Koyeb
 
-Push this folder to a private GitHub repository, then create a Koyeb App from that repository. Select `Dockerfile` as the build method and deploy it as a **Worker** service. This project does not expose an HTTP port.
+Push this folder to a private GitHub repository, then create a Koyeb App from that repository. Select the **Buildpack** builder and deploy it as a **Web service**.
+
+Use these commands in the Koyeb deployment settings:
+
+Build command:
+
+```text
+python -m pip install --no-cache-dir -r requirements.txt
+```
+
+Run command:
+
+```text
+python forwarder.py
+```
+
+The application listens on Koyeb's `PORT` environment variable for health checks while the Telegram forwarder runs.
 
 Add these environment variables in Koyeb (do not commit `.env`):
 
@@ -47,7 +63,7 @@ RETRY_DELAY (optional, defaults to 5 seconds)
 MAX_RETRIES (optional, defaults to 5 for non-FloodWait errors)
 ```
 
-Koyeb starts the container with `python forwarder.py`. Set the service to restart automatically if that option is shown. Store `SESSION_STRING` as a secret, and use a private repository because the session string gives access to your Telegram account.
+Set the service to restart automatically if that option is shown. Store `SESSION_STRING` as a secret, and use a private repository because the session string gives access to your Telegram account.
 
 The forwarder announces `Automation mode on` in the database channel at startup. It listens only for videos and documents arriving after startup, so it does not backfill old messages. Media is copied rather than forwarded, so there is no forwarded-from tag. Captions are copied with configured text removed; media metadata is unchanged. Items are processed through a queue, with a pause after each batch. FloodWait responses are honored by sleeping for Telegram's requested duration plus one second before retrying the same message; they are never discarded. Other copy errors are retried according to `MAX_RETRIES`. Avoid running multiple automation processes on the same account. Telegram can still restrict accounts that violate its rules.
 

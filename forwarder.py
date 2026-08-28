@@ -46,6 +46,7 @@ batch_size = int(os.getenv("BATCH_SIZE", "5"))
 batch_delay = float(os.getenv("BATCH_DELAY", "5"))
 retry_delay = float(os.getenv("RETRY_DELAY", "5"))
 max_retries = int(os.getenv("MAX_RETRIES", "5"))
+web_port = int(os.getenv("PORT", "8000"))
 
 if not source_channels:
     raise RuntimeError("SOURCE_CHANNEL must contain at least one channel")
@@ -122,9 +123,29 @@ async def copy_media() -> None:
             media_queue.task_done()
 
 
+async def health_check(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    try:
+        await reader.read(1024)
+        response = (
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: text/plain\r\n"
+            "Content-Length: 2\r\n"
+            "Connection: close\r\n"
+            "\r\n"
+            "OK"
+        )
+        writer.write(response.encode("ascii"))
+        await writer.drain()
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
 async def main() -> None:
     await app.start()
     worker = asyncio.create_task(copy_media())
+    health_server = await asyncio.start_server(health_check, "0.0.0.0", web_port)
+    logger.info("Health server is listening on port %s", web_port)
     try:
         await app.send_message(database_channel, "Automation mode on ✅")
         logger.info("Automation mode notification sent")
@@ -132,6 +153,8 @@ async def main() -> None:
     finally:
         worker.cancel()
         await asyncio.gather(worker, return_exceptions=True)
+        health_server.close()
+        await health_server.wait_closed()
         await app.stop()
 
 
