@@ -38,7 +38,7 @@ def clean_caption(caption: str | None, words: tuple[str, ...]) -> str | None:
         cleaned = cleaned.replace(word, "")
         
     # Collapse multiple consecutive spaces down to a single space
-    cleaned = re.sub(r"\s+", " ", cleaned)
+    cleaned = re.sub(r"[^\S\r\n]+", " ", cleaned)
     return cleaned.strip()
     
 
