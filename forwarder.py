@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import os
-
+import re
 from dotenv import load_dotenv
 from pyrogram import Client, filters, idle
 from pyrogram.errors import FloodWait
@@ -25,16 +25,22 @@ def chat_value(value: str):
     except ValueError:
         return value
 
-
 def clean_caption(caption: str | None, words: tuple[str, ...]) -> str | None:
     if caption is None:
         return None
-
-    cleaned = caption
+        
+    # Remove http/https URLs and www links
+    url_pattern = r"https?://\S+|www\.\S+"
+    cleaned = re.sub(url_pattern, "", caption)
+    
+    # Remove specified words
     for word in words:
         cleaned = cleaned.replace(word, "")
+        
+    # Collapse multiple consecutive spaces down to a single space
+    cleaned = re.sub(r"\s+", " ", cleaned)
     return cleaned.strip()
-
+    
 
 api_id = int(required("API_ID"))
 api_hash = required("API_HASH")
